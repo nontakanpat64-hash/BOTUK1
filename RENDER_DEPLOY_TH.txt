@@ -1,0 +1,26 @@
+# BOTUK — Render Persistent Storage
+
+## จุดสำคัญ
+รุ่นนี้ตั้งค่าให้เก็บข้อมูล JSON และไฟล์แนบไว้บน Render Persistent Disk ที่ `/var/data`
+ไม่ใช้ `/tmp` อีกต่อไป และจะคัดลอก `bot_state.json` กับรูปจากชุดโปรเจกต์ไปยัง Disk
+เฉพาะครั้งแรกที่ยังไม่มีไฟล์ข้อมูลบน Disk เท่านั้น การ Restart/Deploy จึงไม่เขียนทับข้อมูลจริง
+
+## Deploy
+1. Push โฟลเดอร์นี้ขึ้น GitHub
+2. Render → New → Blueprint แล้วเลือก Repository นี้
+3. ใช้แผน Starter (ต้องรองรับ Persistent Disk) และตรวจสอบ Disk mount path เป็น `/var/data`
+4. กรอก Environment Variables ที่ Render ขอ:
+   - `DISCORD_BOT_TOKEN`
+   - `DISCORD_CLIENT_ID`
+   - `DISCORD_CLIENT_SECRET`
+   - `DISCORD_REDIRECT_URI` (ต้องตรงกับ OAuth Redirect URL ที่ตั้งใน Discord Developer Portal)
+   - `ADMIN_PASSWORD` (ตั้งรหัสผ่านแอดมินที่คาดเดายาก)
+5. Deploy แล้วตรวจสอบ `/health` และทดลองเพิ่มข้อมูล/อัปโหลดรูป
+6. Restart service แล้วตรวจว่าข้อมูลและรูปยังอยู่
+
+## หมายเหตุสำคัญ
+- Render Free Web Service ไม่มี Persistent Disk; การเก็บถาวรต้องใช้บริการ/แผนที่รองรับ Persistent Disk หรือเปลี่ยนเป็นฐานข้อมูลภายนอกและ Object Storage
+- ห้ามลบ Persistent Disk หรือสร้าง Disk ใหม่โดยไม่สำรองข้อมูลก่อน
+- ก่อนอัปเดตโปรเจกต์ แนะนำให้ดาวน์โหลด Backup จากเมนูแอดมิน
+- ไม่ควร commit `.env` หรือ Discord secrets ลง GitHub
+- การแก้ไขนี้ไม่สามารถ Deploy เข้า Render บัญชีของคุณแทนได้ เพราะต้องเข้าถึงบัญชี Render/GitHub และตั้งค่า Secret ด้วยตัวคุณเอง

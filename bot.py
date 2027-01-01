@@ -33,22 +33,36 @@ PORT = int(os.getenv("PORT", "10000"))
 STATE_PATH = os.getenv("STATE_PATH", os.path.join(BASE_DIR, "bot_state.json"))
 UPLOADS_DIR = os.getenv("UPLOADS_DIR", os.path.join(BASE_DIR, "dashboard", "uploads"))
 
-# Render Free instances do not provide a persistent disk at /var/data.
-# If configured paths are unavailable, fall back to writable temporary storage
-# so the bot can still start. Files in /tmp may be lost after restart/redeploy.
+# Persistent storage on Render: mount a paid Persistent Disk at /var/data.
+# Seed the disk once from the project bundle so existing JSON and uploads are
+# retained on the first deployment. Never overwrite live disk data on restart.
 try:
     os.makedirs(os.path.dirname(os.path.abspath(STATE_PATH)), exist_ok=True)
     os.makedirs(UPLOADS_DIR, exist_ok=True)
+    if not os.path.exists(STATE_PATH):
+        bundled_state = os.path.join(BASE_DIR, "bot_state.json")
+        if os.path.isfile(bundled_state):
+            import shutil
+            shutil.copy2(bundled_state, STATE_PATH)
+            log.info("Seeded persistent state from bundled bot_state.json")
+    bundled_upload_dirs = [
+        os.path.join(BASE_DIR, "uploads"),
+        os.path.join(BASE_DIR, "dashboard", "uploads"),
+    ]
+    import shutil
+    for bundled_dir in bundled_upload_dirs:
+        if os.path.isdir(bundled_dir):
+            for entry in os.listdir(bundled_dir):
+                source = os.path.join(bundled_dir, entry)
+                target = os.path.join(UPLOADS_DIR, entry)
+                if os.path.isfile(source) and not os.path.exists(target):
+                    shutil.copy2(source, target)
 except OSError as exc:
-    log.warning(
-        "Configured data path is unavailable (%s). Falling back to /tmp; "
-        "data and uploaded files may be lost when the instance restarts.",
-        exc,
-    )
-    STATE_PATH = "/tmp/bot_state.json"
-    UPLOADS_DIR = "/tmp/unknown-discord-uploads"
-    os.makedirs(os.path.dirname(STATE_PATH), exist_ok=True)
-    os.makedirs(UPLOADS_DIR, exist_ok=True)
+    # Fail fast rather than silently writing user data to ephemeral /tmp.
+    raise RuntimeError(
+        "Persistent storage is unavailable. Check that the Render disk is "
+        "mounted at /var/data and STATE_PATH/UPLOADS_DIR point to it."
+    ) from exc
 
 DEFAULT_SCHEDULES = {
     "กล่องพิเศษ": {"first": 67, "interval": 67},
