@@ -1,0 +1,41 @@
+BOTUK — Render Free + Supabase Free
+
+การเก็บข้อมูล
+- ข้อมูลระบบทั้งหมดเก็บใน Supabase PostgreSQL ตาราง public.bot_state (JSONB)
+- รูปหลักฐาน/ไฟล์แนบเก็บใน Supabase Storage bucket botuk-uploads
+- URL เดิม /uploads/<filename> ยังใช้ได้ เพื่อไม่ต้องแก้หน้าเว็บและข้อมูลอ้างอิงเดิม
+- การ Deploy/Restart/Spin down ของ Render Free ไม่ลบข้อมูลใน Supabase
+- เมื่อเริ่มครั้งแรก ระบบจะนำ bot_state.json และรูปในโฟลเดอร์ uploads/ และ dashboard/uploads/ จาก ZIP นี้ขึ้น Supabase เฉพาะไฟล์ที่ยังไม่มี และสร้างข้อมูลฐานข้อมูลหากตารางยังว่าง
+
+ขั้นตอนติดตั้ง
+1) สร้างโปรเจกต์ฟรีที่ https://supabase.com/dashboard
+2) เปิด SQL Editor แล้ววางไฟล์ supabase_setup.sql จาก ZIP นี้ กด Run
+3) ไปที่ Project Settings > API (หรือ API Keys) แล้วคัดลอก Project URL และ service_role/secret key
+   - เก็บ service role key เป็นความลับ ห้ามใส่ใน dashboard/index.html หรือ commit ลง GitHub
+4) อัปโหลดโฟลเดอร์ BOTUK-main ไป GitHub
+5) Render > New > Blueprint แล้วเลือก repository นี้ (หรือสร้าง Web Service โดยใช้ Python, pip install -r requirements.txt, python bot.py)
+6) ใน Environment ของ Render ใส่:
+   DISCORD_BOT_TOKEN = Discord Bot Token
+   DISCORD_CLIENT_ID = Discord Application Client ID
+   DISCORD_CLIENT_SECRET = Discord OAuth Client Secret
+   DISCORD_REDIRECT_URI = URL callback ที่ตั้งไว้ใน Discord Developer Portal ให้ตรงกัน
+   ADMIN_PASSWORD = รหัสผ่านแอดมินที่คาดเดายาก
+   COOKIE_SECURE = 1
+   SUPABASE_URL = Project URL ของ Supabase
+   SUPABASE_SERVICE_ROLE_KEY = service_role/secret key ของ Supabase
+   SUPABASE_BUCKET = botuk-uploads
+7) Deploy และเปิด https://<ชื่อบริการ>.onrender.com/health ตรวจว่าได้ storage=supabase
+8) ทดสอบเปิดเว็บ, เข้าสู่ระบบ, อัปโหลดรูป, เพิ่มข้อมูล แล้ว Restart/Deploy ใหม่และตรวจว่าข้อมูลกับรูปยังอยู่
+
+ข้อควรทราบของ Free
+- Render Free จะ spin down เมื่อไม่มี traffic ประมาณ 15 นาที และอาจใช้เวลาประมาณหนึ่งนาทีในการตื่นขึ้นมา
+- Render Free filesystem เป็นแบบชั่วคราว; ห้ามเก็บข้อมูลสำคัญไว้ในเครื่อง Render
+- Supabase Free ตามหน้าแผนปัจจุบันให้ฐานข้อมูล 500 MB และ Storage 1 GB; โปรเจกต์ที่ไม่มีการใช้งาน 1 สัปดาห์อาจถูก pause และไม่มี automatic backups ใน Free plan
+- โควตา/เงื่อนไขอาจเปลี่ยนได้ ตรวจหน้า Pricing ของ Supabase ก่อนใช้งานจริง
+- Free tier ไม่รับประกันความพร้อมใช้งานตลอดเวลา และไม่ใช่ระบบสำรองข้อมูล ควรดาวน์โหลด Backup จากเมนูแอดมินเป็นประจำ
+
+การย้ายข้อมูล
+- ระบบ seed ข้อมูลเดิมจาก bot_state.json ของ ZIP ไปยัง Supabase เมื่อฐานข้อมูลยังไม่มีแถว id=1 เท่านั้น
+- หากมีข้อมูลอยู่ใน Supabase แล้ว จะไม่เขียนทับด้วยไฟล์ใน ZIP
+- รูปเดิมใน ZIP จะถูกนำขึ้น Storage โดยไม่แทนที่ไฟล์ที่มีอยู่แล้ว
+- อย่ากดเมนู Reset ระบบ หากต้องการเก็บประวัติ/รูปเดิม เพราะ Reset เป็นคำสั่งล้างข้อมูลโดยเจตนา

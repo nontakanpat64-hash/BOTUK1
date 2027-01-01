@@ -30,39 +30,97 @@ TZ = ZoneInfo("Asia/Bangkok")
 TOKEN = os.getenv("DISCORD_BOT_TOKEN")
 HOST = "0.0.0.0"
 PORT = int(os.getenv("PORT", "10000"))
+# Local JSON is retained for development. On Render, configure Supabase so all
+# durable state and uploaded evidence live outside the ephemeral web filesystem.
 STATE_PATH = os.getenv("STATE_PATH", os.path.join(BASE_DIR, "bot_state.json"))
 UPLOADS_DIR = os.getenv("UPLOADS_DIR", os.path.join(BASE_DIR, "dashboard", "uploads"))
+SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip().rstrip("/")
+SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+SUPABASE_BUCKET = os.getenv("SUPABASE_BUCKET", "botuk-uploads").strip()
+SUPABASE_ENABLED = bool(SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY)
+supabase = None
 
-# Persistent storage on Render: mount a paid Persistent Disk at /var/data.
-# Seed the disk once from the project bundle so existing JSON and uploads are
-# retained on the first deployment. Never overwrite live disk data on restart.
-try:
+if SUPABASE_ENABLED:
+    try:
+        from supabase import create_client
+        supabase = create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY)
+        # Create a public-read bucket once. Uploads still require the service key.
+        try:
+            supabase.storage.create_bucket(
+                SUPABASE_BUCKET,
+                options={"public": True, "file_size_limit": 5242880},
+            )
+            log.info("Created Supabase Storage bucket %s", SUPABASE_BUCKET)
+        except Exception as bucket_error:
+            # Existing bucket is expected on every subsequent boot.
+            if "already exists" not in str(bucket_error).lower() and "duplicate" not in str(bucket_error).lower():
+                log.warning("Could not create bucket (it may already exist): %s", bucket_error)
+        log.info("Supabase persistence enabled")
+    except Exception as exc:
+        raise RuntimeError("Supabase configuration is present but the client could not start") from exc
+else:
+    if os.getenv("RENDER", "").lower() == "true" or os.getenv("RENDER_SERVICE_ID"):
+        raise RuntimeError("Render Free requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY; refusing to start with ephemeral local storage")
     os.makedirs(os.path.dirname(os.path.abspath(STATE_PATH)), exist_ok=True)
     os.makedirs(UPLOADS_DIR, exist_ok=True)
-    if not os.path.exists(STATE_PATH):
-        bundled_state = os.path.join(BASE_DIR, "bot_state.json")
-        if os.path.isfile(bundled_state):
-            import shutil
-            shutil.copy2(bundled_state, STATE_PATH)
-            log.info("Seeded persistent state from bundled bot_state.json")
-    bundled_upload_dirs = [
-        os.path.join(BASE_DIR, "uploads"),
-        os.path.join(BASE_DIR, "dashboard", "uploads"),
-    ]
-    import shutil
-    for bundled_dir in bundled_upload_dirs:
-        if os.path.isdir(bundled_dir):
-            for entry in os.listdir(bundled_dir):
-                source = os.path.join(bundled_dir, entry)
-                target = os.path.join(UPLOADS_DIR, entry)
-                if os.path.isfile(source) and not os.path.exists(target):
-                    shutil.copy2(source, target)
-except OSError as exc:
-    # Fail fast rather than silently writing user data to ephemeral /tmp.
-    raise RuntimeError(
-        "Persistent storage is unavailable. Check that the Render disk is "
-        "mounted at /var/data and STATE_PATH/UPLOADS_DIR point to it."
-    ) from exc
+    log.warning("Supabase is not configured; using local JSON/files for local development only")
+
+
+def _storage_upload(path, content, content_type="application/octet-stream"):
+    if not SUPABASE_ENABLED:
+        raise RuntimeError("Supabase Storage is not configured")
+    try:
+        return supabase.storage.from_(SUPABASE_BUCKET).upload(
+            path, content,
+            file_options={"content-type": content_type, "upsert": "true"},
+        )
+    except Exception as exc:
+        # Some SDK versions return a conflict even with upsert; remove then retry.
+        if "already exists" in str(exc).lower() or "duplicate" in str(exc).lower():
+            try:
+                supabase.storage.from_(SUPABASE_BUCKET).remove([path])
+                return supabase.storage.from_(SUPABASE_BUCKET).upload(
+                    path, content, file_options={"content-type": content_type},
+                )
+            except Exception:
+                pass
+        raise
+
+
+def _storage_download(path):
+    return supabase.storage.from_(SUPABASE_BUCKET).download(path)
+
+
+def _seed_supabase_storage():
+    """Copy bundled legacy uploads to cloud storage without overwriting cloud files."""
+    if not SUPABASE_ENABLED:
+        return
+    try:
+        existing_objects = supabase.storage.from_(SUPABASE_BUCKET).list()
+        existing_names = {item.get("name") for item in existing_objects if item.get("name")}
+    except Exception:
+        log.exception("Could not inspect existing Supabase uploads")
+        raise
+    for folder_name in ("uploads", os.path.join("dashboard", "uploads")):
+        folder = os.path.join(BASE_DIR, folder_name)
+        if not os.path.isdir(folder):
+            continue
+        for filename in os.listdir(folder):
+            full_path = os.path.join(folder, filename)
+            if not os.path.isfile(full_path) or filename.startswith("."):
+                continue
+            try:
+                # Existing cloud files are never replaced during deployment migration.
+                if filename in existing_names:
+                    continue
+                with open(full_path, "rb") as source:
+                    content = source.read()
+                ext = os.path.splitext(filename)[1].lower()
+                mime = {".png":"image/png", ".jpg":"image/jpeg", ".jpeg":"image/jpeg", ".webp":"image/webp", ".gif":"image/gif"}.get(ext, "application/octet-stream")
+                _storage_upload(filename, content, mime)
+                log.info("Migrated bundled upload %s to Supabase", filename)
+            except Exception:
+                log.exception("Could not migrate bundled upload %s", filename)
 
 DEFAULT_SCHEDULES = {
     "กล่องพิเศษ": {"first": 67, "interval": 67},
@@ -90,57 +148,73 @@ def delivery_week_key(value):
     return f"{start:%Y-%m-%d %H:%M} – {end:%Y-%m-%d %H:%M}"
 
 
+def _empty_state():
+    return {
+        "start_time": None, "start_date": None, "channel_id": None,
+        "notification_channel_id": None, "mention_role_id": None,
+        "last_reset_key": None, "notified": [], "discord_retry_until": 0,
+        "schedules": DEFAULT_SCHEDULES.copy(),
+        "members": [], "member_bindings": {}, "member_accounts": {}, "attendance": {},
+        "gang_deliveries": [], "records": {}, "event_photos": {},
+        "lineups": [], "leave_requests": [], "payment_rooms": [],
+        "payment_submissions": [], "warehouse_items": [], "warehouse_moves": [],
+    }
+
+
+def _normalize_state(data):
+    schedules = data.get("schedules", DEFAULT_SCHEDULES)
+    for delivery in data.get("gang_deliveries", []):
+        delivery["week"] = delivery_week_key(delivery.get("created_at"))
+        delivery["player_count"] = len(delivery.get("member_ids", [])) or 1
+    if "กล่องเทีย" in schedules:
+        schedules.setdefault("กล่องเทียร์", schedules["กล่องเทีย"])
+        schedules.pop("กล่องเทีย", None)
+    result = _empty_state()
+    for key in result:
+        if key in data:
+            result[key] = data[key]
+    return result
+
+
 def load_state():
+    if SUPABASE_ENABLED:
+        try:
+            _seed_supabase_storage()
+            response = supabase.table("bot_state").select("data").eq("id", 1).execute()
+            rows = getattr(response, "data", None) or []
+            if rows and isinstance(rows[0].get("data"), dict):
+                log.info("Loaded BOTUK state from Supabase")
+                return _normalize_state(rows[0]["data"])
+            # First boot only: seed the cloud database from the original project JSON.
+            bundled_state = os.path.join(BASE_DIR, "bot_state.json")
+            if os.path.isfile(bundled_state):
+                with open(bundled_state, "r", encoding="utf-8") as source:
+                    initial = _normalize_state(json.load(source))
+            else:
+                initial = _empty_state()
+            supabase.table("bot_state").upsert({"id": 1, "data": initial}).execute()
+            log.info("Initialized Supabase state from bundled project data")
+            return initial
+        except Exception as exc:
+            log.exception("Could not load BOTUK state from Supabase")
+            raise RuntimeError("Supabase database is not ready. Run supabase_setup.sql and check environment variables.") from exc
     try:
         with open(STATE_PATH, "r", encoding="utf-8") as f:
-            data = json.load(f)
-        schedules = data.get("schedules", DEFAULT_SCHEDULES)
-        # Recalculate historical week labels using the Sunday 18:00 Bangkok cutoff.
-        for delivery in data.get("gang_deliveries", []):
-            delivery["week"] = delivery_week_key(delivery.get("created_at"))
-            delivery["player_count"] = len(delivery.get("member_ids", [])) or 1
-        # Migrate the former misspelling without losing the saved schedule.
-        if "กล่องเทีย" in schedules:
-            schedules.setdefault("กล่องเทียร์", schedules["กล่องเทีย"])
-            schedules.pop("กล่องเทีย", None)
-        return {
-            "start_time": data.get("start_time"),
-            "start_date": data.get("start_date"),
-            "channel_id": data.get("channel_id"),
-            "notification_channel_id": data.get("notification_channel_id"),
-            "mention_role_id": data.get("mention_role_id"),
-            "last_reset_key": data.get("last_reset_key"),
-            "notified": data.get("notified", []),
-            "discord_retry_until": float(data.get("discord_retry_until", 0) or 0),
-            "schedules": schedules,
-            "members": data.get("members", []),
-            "member_bindings": data.get("member_bindings", {}),
-            "member_accounts": data.get("member_accounts", {}),
-            "attendance": data.get("attendance", {}),
-            "gang_deliveries": data.get("gang_deliveries", []),
-            "records": data.get("records", {}),
-            "event_photos": data.get("event_photos", {}),
-            "lineups": data.get("lineups", []),
-            "leave_requests": data.get("leave_requests", []),
-            "payment_rooms": data.get("payment_rooms", []),
-            "payment_submissions": data.get("payment_submissions", []),
-            "warehouse_items": data.get("warehouse_items", []),
-            "warehouse_moves": data.get("warehouse_moves", []),
-        }
+            return _normalize_state(json.load(f))
     except (OSError, json.JSONDecodeError, TypeError):
-        return {
-            "start_time": None, "start_date": None, "channel_id": None,
-            "notification_channel_id": None, "mention_role_id": None,
-            "last_reset_key": None, "notified": [], "discord_retry_until": 0,
-            "schedules": DEFAULT_SCHEDULES.copy(),
-            "members": [], "member_bindings": {}, "member_accounts": {}, "attendance": {}, "gang_deliveries": [], "records": {}, "event_photos": {},
-            "lineups": [], "leave_requests": [], "payment_rooms": [],
-            "payment_submissions": [], "warehouse_items": [], "warehouse_moves": [],
-        }
+        return _empty_state()
+
 
 state = load_state()
 
 def save_state():
+    if SUPABASE_ENABLED:
+        try:
+            supabase.table("bot_state").upsert({"id": 1, "data": state}).execute()
+            return
+        except Exception as exc:
+            log.exception("Supabase state save failed")
+            raise RuntimeError("บันทึกข้อมูลลง Supabase ไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อ") from exc
     tmp = STATE_PATH + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=2)
@@ -165,14 +239,22 @@ def reset_system_data():
         "payment_rooms": [], "payment_submissions": [],
         "warehouse_items": [], "warehouse_moves": [], "gang_deliveries": [],
     })
-    uploads = UPLOADS_DIR
-    os.makedirs(uploads, exist_ok=True)
-    for filename in os.listdir(uploads):
-        if filename == ".gitkeep":
-            continue
-        target = os.path.join(uploads, filename)
-        if os.path.isfile(target) or os.path.islink(target):
-            os.remove(target)
+    if SUPABASE_ENABLED:
+        try:
+            objects = supabase.storage.from_(SUPABASE_BUCKET).list()
+            names = [item.get("name") for item in objects if item.get("name")]
+            if names:
+                supabase.storage.from_(SUPABASE_BUCKET).remove(names)
+        except Exception:
+            log.exception("Could not clear Supabase uploads during system reset")
+    else:
+        os.makedirs(UPLOADS_DIR, exist_ok=True)
+        for filename in os.listdir(UPLOADS_DIR):
+            if filename == ".gitkeep":
+                continue
+            target = os.path.join(UPLOADS_DIR, filename)
+            if os.path.isfile(target) or os.path.islink(target):
+                os.remove(target)
     save_state()
 
 
@@ -343,7 +425,30 @@ async def admin_backup_download(request):
     try:
         with zipfile.ZipFile(buffer, "w", compression=zipfile.ZIP_DEFLATED) as archive:
             archive.writestr("bot_state.json", json.dumps(state, ensure_ascii=False, indent=2))
-            if os.path.isdir(UPLOADS_DIR):
+            if SUPABASE_ENABLED:
+                # Include every image referenced by current records, plus any legacy objects.
+                referenced = set()
+                def collect_uploads(value):
+                    if isinstance(value, dict):
+                        for child in value.values(): collect_uploads(child)
+                    elif isinstance(value, list):
+                        for child in value: collect_uploads(child)
+                    elif isinstance(value, str) and value.startswith("/uploads/"):
+                        referenced.add(value[len("/uploads/"):])
+                collect_uploads(state)
+                try:
+                    objects = supabase.storage.from_(SUPABASE_BUCKET).list()
+                    referenced.update(item.get("name") for item in objects if item.get("name"))
+                except Exception:
+                    log.exception("Could not list Supabase uploads during backup")
+                for relative in sorted(referenced):
+                    if not relative or ".." in relative.split("/"):
+                        continue
+                    try:
+                        archive.writestr("uploads/" + relative, _storage_download(relative))
+                    except Exception:
+                        log.warning("Backup skipped unavailable upload %s", relative)
+            elif os.path.isdir(UPLOADS_DIR):
                 for root, dirs, files in os.walk(UPLOADS_DIR):
                     dirs[:] = [d for d in dirs if d not in {"__pycache__"}]
                     for filename in files:
@@ -385,7 +490,7 @@ async def admin_backup_restore(request):
             restored = json.loads(archive.read("bot_state.json").decode("utf-8"))
             if not isinstance(restored, dict):
                 raise ValueError("รูปแบบข้อมูลไม่ถูกต้อง")
-            allowed = {"start_time", "start_date", "channel_id", "notification_channel_id", "mention_role_id", "last_reset_key", "notified", "discord_retry_until", "schedules", "members", "member_bindings", "attendance", "gang_deliveries", "records", "event_photos", "lineups", "leave_requests", "payment_rooms", "payment_submissions", "warehouse_items", "warehouse_moves"}
+            allowed = {"start_time", "start_date", "channel_id", "notification_channel_id", "mention_role_id", "last_reset_key", "notified", "discord_retry_until", "schedules", "members", "member_bindings", "member_accounts", "attendance", "gang_deliveries", "records", "event_photos", "lineups", "leave_requests", "payment_rooms", "payment_submissions", "warehouse_items", "warehouse_moves"}
             if not set(restored).issubset(allowed):
                 raise ValueError("ไฟล์สำรองมีฟิลด์ที่ไม่รู้จัก กรุณาใช้ไฟล์ Backup จาก UNKNOWN GANG")
             for key in ("members", "gang_deliveries", "lineups", "leave_requests", "payment_rooms", "payment_submissions", "warehouse_items", "warehouse_moves", "notified"):
@@ -404,36 +509,27 @@ async def admin_backup_restore(request):
     except (zipfile.BadZipFile, UnicodeDecodeError, json.JSONDecodeError, ValueError, KeyError) as exc:
         raise web.HTTPBadRequest(text=f"ไฟล์ Backup ไม่ถูกต้อง: {exc}") from exc
 
-    # Prepare uploads in a sibling directory, then replace data only after validation.
-    staging = UPLOADS_DIR + ".restore-tmp"
+    # Upload restored evidence to cloud storage (or local disk for development).
     try:
-        if os.path.exists(staging):
-            import shutil
-            shutil.rmtree(staging)
-        os.makedirs(staging, exist_ok=True)
         for relative, content in upload_entries:
-            target = os.path.abspath(os.path.join(staging, relative))
-            if not target.startswith(os.path.abspath(staging) + os.sep):
+            if not relative or ".." in relative.split("/") or relative.startswith("/"):
                 raise ValueError("พบเส้นทางไฟล์ที่ไม่ปลอดภัย")
-            os.makedirs(os.path.dirname(target), exist_ok=True)
-            with open(target, "wb") as output:
-                output.write(content)
-        import shutil
-        backup_old = UPLOADS_DIR + ".before-restore"
-        if os.path.exists(backup_old):
-            shutil.rmtree(backup_old)
-        if os.path.exists(UPLOADS_DIR):
-            os.replace(UPLOADS_DIR, backup_old)
-        os.replace(staging, UPLOADS_DIR)
+            if SUPABASE_ENABLED:
+                ext = os.path.splitext(relative)[1].lower()
+                mime = {".png":"image/png", ".jpg":"image/jpeg", ".jpeg":"image/jpeg", ".webp":"image/webp", ".gif":"image/gif"}.get(ext, "application/octet-stream")
+                _storage_upload(relative, content, mime)
+            else:
+                target = os.path.abspath(os.path.join(UPLOADS_DIR, relative))
+                if not target.startswith(os.path.abspath(UPLOADS_DIR) + os.sep):
+                    raise ValueError("พบเส้นทางไฟล์ที่ไม่ปลอดภัย")
+                os.makedirs(os.path.dirname(target), exist_ok=True)
+                with open(target, "wb") as output:
+                    output.write(content)
         state.clear()
         state.update(restored)
         save_state()
-        if os.path.exists(backup_old):
-            shutil.rmtree(backup_old)
     except Exception as exc:
         log.exception("Backup restore failed")
-        if os.path.exists(staging):
-            shutil.rmtree(staging, ignore_errors=True)
         raise web.HTTPInternalServerError(text="กู้คืนไม่สำเร็จ ระบบอาจต้องตรวจสอบไฟล์ข้อมูล") from exc
     return web.json_response({"ok": True, "message": "กู้คืนข้อมูลและไฟล์อัปโหลดแล้ว", "uploads": len(upload_entries)})
 
@@ -497,11 +593,32 @@ async def upload_image(request):
     if not data or len(data) > 5 * 1024 * 1024:
         raise web.HTTPRequestEntityTooLarge(max_size=5*1024*1024, actual_size=len(data))
     filename = secrets.token_hex(16) + extensions[content_type]
-    folder = UPLOADS_DIR
-    os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, filename), "wb") as f:
-        f.write(data)
+    if SUPABASE_ENABLED:
+        try:
+            _storage_upload(filename, data, content_type)
+        except Exception as exc:
+            log.exception("Supabase upload failed")
+            raise web.HTTPBadGateway(text="อัปโหลดรูปไปยังพื้นที่จัดเก็บไม่สำเร็จ") from exc
+    else:
+        os.makedirs(UPLOADS_DIR, exist_ok=True)
+        with open(os.path.join(UPLOADS_DIR, filename), "wb") as f:
+            f.write(data)
     return web.json_response({"ok": True, "url": "/uploads/" + filename})
+
+
+async def uploaded_file(request):
+    filename = request.match_info["filename"]
+    if not filename or filename in {".", ".."} or "/" in filename or "\\" in filename:
+        raise web.HTTPBadRequest(text="ชื่อไฟล์ไม่ถูกต้อง")
+    if SUPABASE_ENABLED:
+        try:
+            content = _storage_download(filename)
+        except Exception as exc:
+            raise web.HTTPNotFound(text="ไม่พบไฟล์") from exc
+        ext = os.path.splitext(filename)[1].lower()
+        mime = {".png":"image/png", ".jpg":"image/jpeg", ".jpeg":"image/jpeg", ".webp":"image/webp", ".gif":"image/gif"}.get(ext, "application/octet-stream")
+        return web.Response(body=content, content_type=mime, headers={"Cache-Control":"public, max-age=86400"})
+    return web.FileResponse(os.path.join(UPLOADS_DIR, filename))
 
 async def dashboard_home(request):
     return web.FileResponse(os.path.join(BASE_DIR, "dashboard", "index.html"))
@@ -1225,7 +1342,7 @@ async def warehouse_move_api(request):
 
 
 async def health(request):
-    return web.json_response({"status": "ok", "bot_ready": bot.is_ready()})
+    return web.json_response({"status": "ok", "bot_ready": bot.is_ready(), "storage": "supabase" if SUPABASE_ENABLED else "local_ephemeral"})
 
 async def start_web():
     # Ensure the static directory exists on Render even if an upload/deploy
@@ -1266,9 +1383,9 @@ async def start_web():
     app.router.add_post("/api/gang-delivery/{delivery_id}/accounting", gang_delivery_accounting_api)
     app.router.add_post("/api/gang-delivery/accounting/weekly", gang_delivery_weekly_accounting_api)
     app.router.add_static("/assets/", assets_dir, show_index=False)
-    uploads_dir = UPLOADS_DIR
-    os.makedirs(uploads_dir, exist_ok=True)
-    app.router.add_static("/uploads/", uploads_dir, show_index=False)
+    if not SUPABASE_ENABLED:
+        os.makedirs(UPLOADS_DIR, exist_ok=True)
+    app.router.add_get("/uploads/{filename}", uploaded_file)
     app.router.add_get("/health", health)
     runner = web.AppRunner(app, access_log=log)
     await runner.setup()
