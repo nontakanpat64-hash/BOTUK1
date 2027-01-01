@@ -1,0 +1,489 @@
+{
+  "start_time": null,
+  "start_date": null,
+  "channel_id": null,
+  "notification_channel_id": null,
+  "mention_role_id": null,
+  "last_reset_key": null,
+  "notified": [],
+  "discord_retry_until": 0.0,
+  "schedules": {
+    "กล่องพิเศษ": {
+      "first": 67,
+      "interval": 67
+    },
+    "จุดขายสารสกัด": {
+      "first": 30,
+      "interval": 60
+    },
+    "กล่องลูป": {
+      "first": 60,
+      "interval": 120
+    },
+    "กล่องเทียร์": {
+      "first": 30,
+      "interval": 51
+    },
+    "กล่อง All": {
+      "first": 50,
+      "interval": 71
+    }
+  },
+  "members": [
+    {
+      "id": "8a82a6fccb8a408287eed25fafb37027",
+      "name": "Pipo Skibidi",
+      "created_at": "2027-01-01T21:37:58.892099+07:00"
+    }
+  ],
+  "member_bindings": {},
+  "member_accounts": {
+    "8a82a6fccb8a408287eed25fafb37027": {
+      "username": "Pipo Skibidi",
+      "password_hash": "bb5696d0b78535a675b395d33ee770b8$290e909ba4d7a2564f5bcaca2643e43b8b12954eaafa1532237469e0e0e21aba",
+      "created_at": "2027-01-01T21:37:58.892099+07:00"
+    }
+  },
+  "attendance": {},
+  "gang_deliveries": [
+    {
+      "id": "b3d032c34a81480a8e60a2c757797acf",
+      "title": "a",
+      "details": "",
+      "goods": [
+        {
+          "item_id": "0125dad84a04483f868f9bd258cb6d85",
+          "name": "กัญชา",
+          "quantity": 1,
+          "unit_price": 0,
+          "total_price": 0
+        }
+      ],
+      "gross_total": 0,
+      "player_count": 1,
+      "gang_percent": 50.0,
+      "gang_amount": 0.0,
+      "player_pool": 0.0,
+      "per_player": 0.0,
+      "photo_url": "/uploads/6e4c6827d863f5713b223029242587e6.png",
+      "member_ids": [
+        "8a82a6fccb8a408287eed25fafb37027"
+      ],
+      "member_names": [
+        "Pipo Skibidi"
+      ],
+      "submitter_id": "8a82a6fccb8a408287eed25fafb37027",
+      "submitter_name": "Pipo Skibidi",
+      "created_at": "2027-01-01T22:13:02.523601+07:00",
+      "week": "2026-12-27 18:00 – 2027-01-03 18:00"
+    }
+  ],
+  "records": {
+    "lineup": [],
+    "leave": [],
+    "payments": [],
+    "resources": [
+      {
+        "id": "6f0d120a151e4d0ebb843665d27bcc72",
+        "title": "เพน",
+        "details": "",
+        "date": "",
+        "status": "ปกติ",
+        "amount": "0",
+        "image_url": "/uploads/5becd61c97c4bc0c9aecd72b07aec565.png",
+        "updated_at": "2027-01-01T21:46:54.274078+07:00"
+      },
+      {
+        "id": "ef7b4263ba834727a3c0ff96a2c98d3f",
+        "title": "AED",
+        "details": "",
+        "date": "",
+        "status": "ปกติ",
+        "amount": "0",
+        "image_url": "/uploads/948800eb1ae22f334c825e45170516bb.png",
+        "updated_at": "2027-01-01T21:47:07.219336+07:00"
+      },
+      {
+        "id": "ec4bb737a52e407e8fed8b6b47554f16",
+        "title": "เกราะ",
+        "details": "",
+        "date": "",
+        "status": "ปกติ",
+        "amount": "0",
+        "image_url": "/uploads/e1041ba976a3e5d6bdd3370a4cb4d6f8.png",
+        "updated_at": "2027-01-01T21:47:21.330483+07:00"
+      },
+      {
+        "id": "38960fb9c85b43f7a6105da41ef8cb1e",
+        "title": "กระสุน",
+        "details": "",
+        "date": "",
+        "status": "ปกติ",
+        "amount": "0",
+        "image_url": "/uploads/cf947aa21ae3ea94423962b5b593bd6e.png",
+        "updated_at": "2027-01-01T21:47:32.567008+07:00"
+      },
+      {
+        "id": "476fb59f13354beb83be64d871d51e84",
+        "title": "บัตรประกัน",
+        "details": "",
+        "date": "",
+        "status": "ปกติ",
+        "amount": "0",
+        "image_url": "/uploads/82b73c3bdd1dbb481098937a4c872b5f.png",
+        "updated_at": "2027-01-01T21:47:48.344822+07:00"
+      },
+      {
+        "id": "41f3db39fb194319ad42f57f6eefefdb",
+        "title": "เหรียญแดง",
+        "details": "",
+        "date": "",
+        "status": "ปกติ",
+        "amount": "0",
+        "image_url": "/uploads/9a5cd319106183405e93fc62c288a157.png",
+        "updated_at": "2027-01-01T21:48:03.064093+07:00"
+      }
+    ],
+    "warehouse": [],
+    "settings": []
+  },
+  "event_photos": {},
+  "lineups": [],
+  "leave_requests": [],
+  "payment_rooms": [],
+  "payment_submissions": [],
+  "warehouse_items": [
+    {
+      "id": "1367c6abe3a14d4ea1ed7badb967b558",
+      "title": "อคิลิค",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/11af7974344d6942f1501cde87b429e5.png",
+      "created_at": "2027-01-01T21:38:51.067123+07:00",
+      "updated_at": "2027-01-01T21:38:51.067123+07:00"
+    },
+    {
+      "id": "144eafe6f47c407d84d3b0946dbfe6bb",
+      "title": "เงินเขียว",
+      "category": "",
+      "quantity": 0,
+      "unit": "บาท",
+      "details": "",
+      "image_url": "/uploads/44c65d78e7e32ec66fc9189dcb423f49.png",
+      "created_at": "2027-01-01T21:39:14.788526+07:00",
+      "updated_at": "2027-01-01T21:51:32.820821+07:00"
+    },
+    {
+      "id": "1c6624d8b1b84f7f9aae4e5e7404d1cd",
+      "title": "ที่งัดร้าน",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/9d64c7fdf8fc62329048d835eed2b40a.png",
+      "created_at": "2027-01-01T21:39:36.492524+07:00",
+      "updated_at": "2027-01-01T21:57:40.871450+07:00"
+    },
+    {
+      "id": "34bd306b32654ef4955cb323b40ecf6a",
+      "title": "สาร",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/3d87df270354d1858c25d9abc33d1fa9.png",
+      "created_at": "2027-01-01T21:39:50.340592+07:00",
+      "updated_at": "2027-01-01T21:40:15.150380+07:00"
+    },
+    {
+      "id": "4fb20ccd4ca64b17af6460e35234b29c",
+      "title": "ปูน",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/7b82a7f0d763dfa3d199c985c09aa5fc.png",
+      "created_at": "2027-01-01T21:40:30.145380+07:00",
+      "updated_at": "2027-01-01T21:40:30.145380+07:00"
+    },
+    {
+      "id": "dabaa7f91b544aa8be89a5bcf57d5171",
+      "title": "เงินแดง",
+      "category": "",
+      "quantity": 0,
+      "unit": "บาท",
+      "details": "",
+      "image_url": "/uploads/589697dfe8ffb1583fbe4e32e028707d.png",
+      "created_at": "2027-01-01T21:40:44.610364+07:00",
+      "updated_at": "2027-01-01T21:40:44.610364+07:00"
+    },
+    {
+      "id": "11d783ef2211472ba28ba8ff76548ab5",
+      "title": "น้ำมัน",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/715f0418377582f65c8c163e70152d6b.png",
+      "created_at": "2027-01-01T21:41:07.914146+07:00",
+      "updated_at": "2027-01-01T21:41:07.914146+07:00"
+    },
+    {
+      "id": "927c4af3ee4a4dd290acb434c8f082e6",
+      "title": "ชิ้นส่วนประกอบอาวุธ",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/b4037e7afc51bde859f0c658b7fc7674.png",
+      "created_at": "2027-01-01T21:41:24.386266+07:00",
+      "updated_at": "2027-01-01T21:41:24.386266+07:00"
+    },
+    {
+      "id": "73b0c16b809245199e87bc98250f03be",
+      "title": "โคเคน",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/8b147f14d08a4369a4eb0fc9545f2b4c.png",
+      "created_at": "2027-01-01T21:41:39.497616+07:00",
+      "updated_at": "2027-01-01T21:41:39.497616+07:00"
+    },
+    {
+      "id": "0125dad84a04483f868f9bd258cb6d85",
+      "title": "กัญชา",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/db49ab710326ff7b12f25dbeeb0a7dc8.png",
+      "created_at": "2027-01-01T21:41:56.143431+07:00",
+      "updated_at": "2027-01-01T22:13:07.470194+07:00"
+    },
+    {
+      "id": "befdfbebda444f8687e6fecb24f0bf0b",
+      "title": "แท่งสแตนเลส",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/197888ade850b2cc5d0220e74999ff17.png",
+      "created_at": "2027-01-01T21:42:07.520295+07:00",
+      "updated_at": "2027-01-01T21:42:07.520295+07:00"
+    },
+    {
+      "id": "44ad67442f7943ee8690ad286a54bcda",
+      "title": "ทองคำ",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/456ef16f351051ad1944a770af307e6f.png",
+      "created_at": "2027-01-01T21:42:26.457428+07:00",
+      "updated_at": "2027-01-01T21:42:26.457428+07:00"
+    },
+    {
+      "id": "756d7a3b5afe4cdcb728b044db841581",
+      "title": "เหรียญซ่อมไฟ",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/eaae34562df073bebe1d49efd3fda9b2.png",
+      "created_at": "2027-01-01T21:42:40.420391+07:00",
+      "updated_at": "2027-01-01T21:42:40.420391+07:00"
+    },
+    {
+      "id": "a48e93c6d7694cbebd32467fb0e69665",
+      "title": "เหรียญงัดร้าน",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/5dc422ac3350ce76bba3575f83bd1e36.png",
+      "created_at": "2027-01-01T21:42:54.315641+07:00",
+      "updated_at": "2027-01-01T21:42:54.315641+07:00"
+    },
+    {
+      "id": "dfa0405f625b4378b25bd379b42f31aa",
+      "title": "เหรียญPV",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/f2a79ceaba19f38df4139f0b4bfb4960.png",
+      "created_at": "2027-01-01T21:45:37.953102+07:00",
+      "updated_at": "2027-01-01T21:45:37.953102+07:00"
+    },
+    {
+      "id": "7029c8ee143f4aa2b0c9033deaa846cd",
+      "title": "แท่งคริสตัล",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/642b47e7d79b6b08ed90da7bdcec6040.png",
+      "created_at": "2027-01-01T21:45:58.914117+07:00",
+      "updated_at": "2027-01-01T21:45:58.914117+07:00"
+    },
+    {
+      "id": "511bee88e56543559cb60efeb191124a",
+      "title": "บอลรุ้ง",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/3ab454cba63695592ab9050ae4580df2.png",
+      "created_at": "2027-01-01T21:46:11.988065+07:00",
+      "updated_at": "2027-01-01T21:46:11.988065+07:00"
+    },
+    {
+      "id": "e712addf764c44cbac2ca97c4ebc2896",
+      "title": "เพชร",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/266348246420c7b4a053771abcd9ad17.png",
+      "created_at": "2027-01-01T21:46:23.585018+07:00",
+      "updated_at": "2027-01-01T21:46:23.585018+07:00"
+    },
+    {
+      "id": "24acabbe05a44f47bec5cd205b3d4fba",
+      "title": "เพน",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/7899aa5efe87fb83f362df3c4d96c260.png",
+      "created_at": "2027-01-01T22:18:20.291517+07:00",
+      "updated_at": "2027-01-01T22:18:20.291517+07:00"
+    },
+    {
+      "id": "3851fda1f1a24be3872e4bbd36320939",
+      "title": "AED",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/638df093657d83194c6e76a249c710db.png",
+      "created_at": "2027-01-01T22:18:34.443792+07:00",
+      "updated_at": "2027-01-01T22:18:34.443792+07:00"
+    },
+    {
+      "id": "4d2c98ed42d64fec9052a5c9d6f6a0bb",
+      "title": "เกราะ",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/76b51aa59d032244ff54effb749f1cf8.png",
+      "created_at": "2027-01-01T22:18:52.521106+07:00",
+      "updated_at": "2027-01-01T22:18:52.521106+07:00"
+    },
+    {
+      "id": "75d73bee18a348f5b7a0baac79d7f118",
+      "title": "กระสุน",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/c086fce75d9cacd0072fecf1e8c26bc3.png",
+      "created_at": "2027-01-01T22:19:05.179328+07:00",
+      "updated_at": "2027-01-01T22:19:05.179328+07:00"
+    },
+    {
+      "id": "f219a19aa58c41599731bf14b4bac286",
+      "title": "บัตรประกัน",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/aa5023aa0cc5b34598aa20a16628b182.png",
+      "created_at": "2027-01-01T22:19:17.600738+07:00",
+      "updated_at": "2027-01-01T22:19:17.600738+07:00"
+    },
+    {
+      "id": "7fd7c1ea1e2846e3b69c8c80153e9a18",
+      "title": "เหรียญแดง",
+      "category": "",
+      "quantity": 0,
+      "unit": "ชิ้น",
+      "details": "",
+      "image_url": "/uploads/9c8cb8a6aa19e5c96508d60885b73508.png",
+      "created_at": "2027-01-01T22:19:34.724608+07:00",
+      "updated_at": "2027-01-01T22:19:34.724608+07:00"
+    }
+  ],
+  "warehouse_moves": [
+    {
+      "id": "7b38275623264fb1b8ceefe3d9fae5d2",
+      "item_id": "144eafe6f47c407d84d3b0946dbfe6bb",
+      "item_title": "เงินเขียว",
+      "direction": "เข้า",
+      "quantity": 1,
+      "member_id": "8a82a6fccb8a408287eed25fafb37027",
+      "member_name": "Pipo Skibidi",
+      "note": "",
+      "created_at": "2027-01-01T21:51:30.684007+07:00"
+    },
+    {
+      "id": "a5f44ea6d71f4e1dae2abb59bcf5fa5a",
+      "item_id": "144eafe6f47c407d84d3b0946dbfe6bb",
+      "item_title": "เงินเขียว",
+      "direction": "ออก",
+      "quantity": 1,
+      "member_id": "8a82a6fccb8a408287eed25fafb37027",
+      "member_name": "Pipo Skibidi",
+      "note": "",
+      "created_at": "2027-01-01T21:51:32.820852+07:00"
+    },
+    {
+      "id": "147c594a647e46eab267b189038ed641",
+      "item_id": "1c6624d8b1b84f7f9aae4e5e7404d1cd",
+      "item_title": "ที่งัดร้าน",
+      "direction": "เข้า",
+      "quantity": 1,
+      "member_id": "8a82a6fccb8a408287eed25fafb37027",
+      "member_name": "Pipo Skibidi",
+      "note": "",
+      "created_at": "2027-01-01T21:57:19.108483+07:00"
+    },
+    {
+      "id": "e8ae0ee1dc0a4bb1955f8d113454a4d0",
+      "item_id": "1c6624d8b1b84f7f9aae4e5e7404d1cd",
+      "item_title": "ที่งัดร้าน",
+      "direction": "ออก",
+      "quantity": 1,
+      "member_id": "8a82a6fccb8a408287eed25fafb37027",
+      "member_name": "Pipo Skibidi",
+      "note": "",
+      "created_at": "2027-01-01T21:57:40.871497+07:00"
+    },
+    {
+      "id": "613c597012e04e3082093492adcf88f0",
+      "item_id": "0125dad84a04483f868f9bd258cb6d85",
+      "item_title": "กัญชา",
+      "direction": "เข้า",
+      "quantity": 1,
+      "member_id": "8a82a6fccb8a408287eed25fafb37027",
+      "member_name": "Pipo Skibidi",
+      "note": "รับของเข้าคลังจากรายการส่งของแก๊ง: a",
+      "created_at": "2027-01-01T22:13:02.523601+07:00"
+    },
+    {
+      "id": "b8122d9a12b646f9a6f8cf8612220e38",
+      "item_id": "0125dad84a04483f868f9bd258cb6d85",
+      "item_title": "กัญชา",
+      "direction": "ออก",
+      "quantity": 1,
+      "member_id": "8a82a6fccb8a408287eed25fafb37027",
+      "member_name": "Pipo Skibidi",
+      "note": "",
+      "created_at": "2027-01-01T22:13:07.470224+07:00"
+    }
+  ]
+}
